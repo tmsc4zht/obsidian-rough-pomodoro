@@ -344,26 +344,46 @@ var isPomodoroSession = (value) => {
   return value.type === "break" && (value.phase === "manualBreak" || value.phase === "break" || value.phase === "breakDone") && (value.mode === void 0 || value.mode === "manual") && (value.task === void 0 || typeof value.task === "string") && (value.endsAt === void 0 || typeof value.endsAt === "number") && (value.breakDurationMs === void 0 || typeof value.breakDurationMs === "number");
 };
 var isPomodoroLog = (value) => isRecord(value) && typeof value.id === "string" && typeof value.path === "string" && typeof value.marker === "string" && typeof value.markdown === "string";
-var normalizeLogFolder = (path) => {
-  const segments = path.trim().replace(/\\/g, "/").split("/");
-  if (segments.some((segment) => segment.trim() === "..")) return null;
-  return segments.filter((segment) => segment && segment !== ".").join("/");
+var hasControlCharacter = (value) => [...value].some((character) => {
+  const code = character.charCodeAt(0);
+  return code < 32 || code === 127;
+});
+var isUnsafePathSegment = (segment) => {
+  if (!segment) return false;
+  const trimmed = segment.trim();
+  return trimmed.length === 0 || trimmed === "." || trimmed === ".." || trimmed.startsWith(".") || segment.includes(":");
 };
-var isSafeLogPath = (path) => {
+var normalizeLogFolder = (path) => {
+  if (hasControlCharacter(path)) return null;
+  const trimmed = path.trim();
+  if (!trimmed) return "";
+  const segments = trimmed.replace(/\\/g, "/").split("/");
+  if (segments.some(isUnsafePathSegment)) return null;
+  return segments.filter(Boolean).join("/");
+};
+var isSafeLogPath = (path, logFolder) => {
+  const normalizedFolder = normalizeLogFolder(logFolder);
+  if (normalizedFolder === null) return false;
   const normalized = normalizeLogFolder(path);
-  return normalized !== null && normalized === path && path.length > 0;
+  if (normalized === null || normalized !== path || path.length === 0) return false;
+  if (!path.toLowerCase().endsWith(".md")) return false;
+  const separator = path.lastIndexOf("/");
+  const parentDir = separator === -1 ? "" : path.slice(0, separator);
+  if (normalizedFolder === "") return parentDir === "";
+  return parentDir === normalizedFolder || parentDir.startsWith(`${normalizedFolder}/`);
 };
 var normalizePomodoroState = (saved) => {
   const data = isRecord(saved) ? saved : {};
   const settings = isRecord(data.settings) ? data.settings : {};
   const completedWork = isRecord(data.completedWork) ? data.completedWork : null;
+  const logFolder = typeof settings.logFolder === "string" ? normalizeLogFolder(settings.logFolder) ?? DEFAULTS.settings.logFolder : DEFAULTS.settings.logFolder;
   return {
     version: DEFAULTS.version,
     settings: {
       focusMinutes: typeof settings.focusMinutes === "number" ? settings.focusMinutes : DEFAULTS.settings.focusMinutes,
       breakMinutes: typeof settings.breakMinutes === "number" ? settings.breakMinutes : DEFAULTS.settings.breakMinutes,
       volume: typeof settings.volume === "number" ? settings.volume : DEFAULTS.settings.volume,
-      logFolder: typeof settings.logFolder === "string" ? normalizeLogFolder(settings.logFolder) ?? DEFAULTS.settings.logFolder : DEFAULTS.settings.logFolder,
+      logFolder,
       fileNameFormat: typeof settings.fileNameFormat === "string" ? normalizeFileNameFormat(settings.fileNameFormat) ?? DEFAULTS.settings.fileNameFormat : DEFAULTS.settings.fileNameFormat,
       showRibbon: typeof settings.showRibbon === "boolean" ? settings.showRibbon : settings.displayLocation === void 0 ? DEFAULTS.settings.showRibbon : settings.displayLocation === "ribbon" || settings.displayLocation === "both",
       showStatusBar: typeof settings.showStatusBar === "boolean" ? settings.showStatusBar : settings.displayLocation === void 0 ? DEFAULTS.settings.showStatusBar : settings.displayLocation === "statusBar" || settings.displayLocation === "both"
@@ -372,7 +392,9 @@ var normalizePomodoroState = (saved) => {
     lastTask: typeof data.lastTask === "string" ? data.lastTask : "",
     session: isPomodoroSession(data.session) ? data.session : null,
     completedWork: completedWork && typeof completedWork.task === "string" && typeof completedWork.endedAt === "number" ? { task: completedWork.task, endedAt: completedWork.endedAt } : null,
-    pendingLogs: Array.isArray(data.pendingLogs) ? data.pendingLogs.filter(isPomodoroLog) : []
+    pendingLogs: Array.isArray(data.pendingLogs) ? data.pendingLogs.filter(
+      (log) => isPomodoroLog(log) && isSafeLogPath(log.path, logFolder)
+    ) : []
   };
 };
 var createLog = (state, sessionId, timestamp, row) => {
@@ -668,7 +690,8 @@ var Pomodoro = class extends import_obsidian3.Plugin {
     }
   }
   async append(log) {
-    if (!isSafeLogPath(log.path)) throw Error(this.t("invalidLogFolder"));
+    if (!isSafeLogPath(log.path, this.state.settings.logFolder))
+      throw Error(this.t("invalidLogFolder"));
     const separator = log.path.lastIndexOf("/");
     const folder = separator === -1 ? "" : log.path.slice(0, separator);
     if (folder) await this.ensureFolder(folder);

@@ -156,21 +156,53 @@ const isPomodoroLog = (value: unknown): value is PomodoroLog =>
   typeof value.marker === "string" &&
   typeof value.markdown === "string";
 
-export const normalizeLogFolder = (path: string): string | null => {
-  const segments = path.trim().replace(/\\/g, "/").split("/");
-  if (segments.some((segment) => segment.trim() === "..")) return null;
-  return segments.filter((segment) => segment && segment !== ".").join("/");
+const hasControlCharacter = (value: string): boolean =>
+  [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x20 || code === 0x7f;
+  });
+
+const isUnsafePathSegment = (segment: string): boolean => {
+  if (!segment) return false;
+  const trimmed = segment.trim();
+  return (
+    trimmed.length === 0 ||
+    trimmed === "." ||
+    trimmed === ".." ||
+    trimmed.startsWith(".") ||
+    segment.includes(":")
+  );
 };
 
-export const isSafeLogPath = (path: string): boolean => {
+export const normalizeLogFolder = (path: string): string | null => {
+  if (hasControlCharacter(path)) return null;
+  const trimmed = path.trim();
+  if (!trimmed) return "";
+  const segments = trimmed.replace(/\\/g, "/").split("/");
+  if (segments.some(isUnsafePathSegment)) return null;
+  return segments.filter(Boolean).join("/");
+};
+
+export const isSafeLogPath = (path: string, logFolder: string): boolean => {
+  const normalizedFolder = normalizeLogFolder(logFolder);
+  if (normalizedFolder === null) return false;
   const normalized = normalizeLogFolder(path);
-  return normalized !== null && normalized === path && path.length > 0;
+  if (normalized === null || normalized !== path || path.length === 0) return false;
+  if (!path.toLowerCase().endsWith(".md")) return false;
+  const separator = path.lastIndexOf("/");
+  const parentDir = separator === -1 ? "" : path.slice(0, separator);
+  if (normalizedFolder === "") return parentDir === "";
+  return parentDir === normalizedFolder || parentDir.startsWith(`${normalizedFolder}/`);
 };
 
 export const normalizePomodoroState = (saved: unknown): PomodoroState => {
   const data = isRecord(saved) ? saved : {};
   const settings = isRecord(data.settings) ? data.settings : {};
   const completedWork = isRecord(data.completedWork) ? data.completedWork : null;
+  const logFolder =
+    typeof settings.logFolder === "string"
+      ? (normalizeLogFolder(settings.logFolder) ?? DEFAULTS.settings.logFolder)
+      : DEFAULTS.settings.logFolder;
   return {
     version: DEFAULTS.version,
     settings: {
@@ -186,10 +218,7 @@ export const normalizePomodoroState = (saved: unknown): PomodoroState => {
         typeof settings.volume === "number"
           ? settings.volume
           : DEFAULTS.settings.volume,
-      logFolder:
-        typeof settings.logFolder === "string"
-          ? (normalizeLogFolder(settings.logFolder) ?? DEFAULTS.settings.logFolder)
-          : DEFAULTS.settings.logFolder,
+      logFolder,
       fileNameFormat:
         typeof settings.fileNameFormat === "string"
           ? (normalizeFileNameFormat(settings.fileNameFormat) ??
@@ -220,7 +249,10 @@ export const normalizePomodoroState = (saved: unknown): PomodoroState => {
         ? { task: completedWork.task, endedAt: completedWork.endedAt }
         : null,
     pendingLogs: Array.isArray(data.pendingLogs)
-      ? data.pendingLogs.filter(isPomodoroLog)
+      ? data.pendingLogs.filter(
+          (log): log is PomodoroLog =>
+            isPomodoroLog(log) && isSafeLogPath(log.path, logFolder),
+        )
       : [],
   };
 };

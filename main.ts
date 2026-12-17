@@ -224,7 +224,8 @@ export default class Pomodoro extends Plugin {
     }
   }
   async append(log: PomodoroLog): Promise<void> {
-    if (!isSafeLogPath(log.path)) throw Error(this.t("invalidLogFolder"));
+    if (!isSafeLogPath(log.path, this.state.settings.logFolder))
+      throw Error(this.t("invalidLogFolder"));
     const separator = log.path.lastIndexOf("/");
     const folder = separator === -1 ? "" : log.path.slice(0, separator);
     if (folder) await this.ensureFolder(folder);
