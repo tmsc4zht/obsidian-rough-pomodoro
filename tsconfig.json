@@ -7,6 +7,7 @@
     "strict": false,
     "skipLibCheck": true,
     "allowJs": false,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["main.ts", "web/main.ts", "playwright.config.ts", "tests/**/*.ts"]
