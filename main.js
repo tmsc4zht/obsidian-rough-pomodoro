@@ -51,6 +51,7 @@ var createField = (parent, label, type, value) => {
   input.value = String(value);
   return input;
 };
+var volumeText = (value) => String(Number(value));
 var createHeaderAndTask = (card, root, options) => {
   const header = card.createDiv({ cls: "rough-pomodoro-header" });
   header.createEl("b", { text: "POMODORO" });
@@ -84,6 +85,10 @@ var createSettings = (card, options) => {
     "number",
     options.settings.breakMinutes
   ), volume = createField(grid, options.t("volume"), "range", options.settings.volume);
+  const volumeValue = volume.parentElement.createEl("output", {
+    text: volumeText(volume.value)
+  });
+  volumeValue.classList.add("rough-pomodoro-volume-value");
   const settingInputs = [
     [focus, "focusMinutes"],
     [rest, "breakMinutes"],
@@ -93,11 +98,12 @@ var createSettings = (card, options) => {
     input.onchange = () => {
       const value = options.onSettingChange(key, input.value);
       input.value = String(value ?? options.settings[key]);
+      if (key === "volume") volumeValue.textContent = volumeText(input.value);
     };
   }
   const preview = settings.createEl("button", { text: options.t("preview") });
   preview.onclick = options.onPreview;
-  return { focus, rest, volume, preview };
+  return { focus, rest, volume, volumeValue, preview };
 };
 var createActions = (card, options) => {
   const actions = card.createDiv({ cls: "rough-pomodoro-actions" });

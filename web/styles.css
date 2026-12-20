@@ -274,6 +274,12 @@ input:disabled {
   accent-color: var(--accent);
 }
 
+.volume-setting output,
+.rough-pomodoro-volume-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .message {
   margin: 14px 0 0;
   font-size: 0.9rem;

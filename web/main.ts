@@ -60,6 +60,7 @@ const languageSelect = element<HTMLSelectElement>("#language");
 const focusInput = element<HTMLInputElement>("#focus-minutes");
 const breakInput = element<HTMLInputElement>("#break-minutes");
 const volumeInput = element<HTMLInputElement>("#volume");
+const volumeValue = element<HTMLOutputElement>("#volume-value");
 const volumeSetting = element<HTMLLabelElement>("#volume-setting");
 const alarmModeSelect = element<HTMLSelectElement>("#alarm-mode");
 const notificationsInput = element<HTMLInputElement>("#notifications-enabled");
@@ -109,6 +110,10 @@ const setError = (message: string): void => {
 const clearError = (): void => {
   errorMessage = "";
   renderErrors();
+};
+
+const updateVolumeValue = (): void => {
+  volumeValue.textContent = String(Number(volumeInput.value));
 };
 
 const registerServiceWorker = async (): Promise<ServiceWorkerRegistration | null> => {
@@ -544,9 +549,14 @@ taskInput.addEventListener("input", () => {
 focusInput.value = String(state.settings.focusMinutes);
 breakInput.value = String(state.settings.breakMinutes);
 volumeInput.value = String(state.settings.volume);
+updateVolumeValue();
 focusInput.addEventListener("change", () => saveSettings("focusMinutes", focusInput));
 breakInput.addEventListener("change", () => saveSettings("breakMinutes", breakInput));
-volumeInput.addEventListener("change", () => saveSettings("volume", volumeInput));
+volumeInput.addEventListener("input", updateVolumeValue);
+volumeInput.addEventListener("change", () => {
+  saveSettings("volume", volumeInput);
+  updateVolumeValue();
+});
 alarmModeSelect.addEventListener("change", () => {
   alarmMode = alarmModeSelect.value === "vibration" ? "vibration" : "sound";
   updateAlarmSettings();
@@ -666,6 +676,7 @@ element<HTMLButtonElement>("#confirm-reset").addEventListener("click", () => {
     focusInput.value = String(state.settings.focusMinutes);
     breakInput.value = String(state.settings.breakMinutes);
     volumeInput.value = String(state.settings.volume);
+    updateVolumeValue();
     renderHistory();
     render();
   } catch (error) {

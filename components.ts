@@ -12,6 +12,7 @@ export interface PomodoroPanel {
   focus: HTMLInputElement;
   rest: HTMLInputElement;
   volume: HTMLInputElement;
+  volumeValue: HTMLOutputElement;
   start: HTMLButtonElement;
   finish: HTMLButtonElement;
   manual: HTMLButtonElement;
@@ -47,6 +48,8 @@ const createField = (
   return input;
 };
 
+const volumeText = (value: string | number): string => String(Number(value));
+
 const createHeaderAndTask = (
   card: HTMLElement,
   root: HTMLElement,
@@ -76,7 +79,7 @@ const createHero = (
 const createSettings = (
   card: HTMLElement,
   options: PomodoroPanelOptions,
-): Pick<PomodoroPanel, "focus" | "rest" | "volume" | "preview"> => {
+): Pick<PomodoroPanel, "focus" | "rest" | "volume" | "volumeValue" | "preview"> => {
   const settings = card.createEl("details");
   settings.createEl("summary", { text: options.t("timerSettings") });
   const grid = settings.createDiv({ cls: "rough-pomodoro-grid" });
@@ -93,6 +96,10 @@ const createSettings = (
       options.settings.breakMinutes,
     ),
     volume = createField(grid, options.t("volume"), "range", options.settings.volume);
+  const volumeValue = volume.parentElement.createEl("output", {
+    text: volumeText(volume.value),
+  });
+  volumeValue.classList.add("rough-pomodoro-volume-value");
   const settingInputs = [
     [focus, "focusMinutes"],
     [rest, "breakMinutes"],
@@ -102,11 +109,12 @@ const createSettings = (
     input.onchange = () => {
       const value = options.onSettingChange(key, input.value);
       input.value = String(value ?? options.settings[key]);
+      if (key === "volume") volumeValue.textContent = volumeText(input.value);
     };
   }
   const preview = settings.createEl("button", { text: options.t("preview") });
   preview.onclick = options.onPreview;
-  return { focus, rest, volume, preview };
+  return { focus, rest, volume, volumeValue, preview };
 };
 
 const createActions = (
