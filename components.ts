@@ -50,6 +50,14 @@ const createField = (
 
 const volumeText = (value: string | number): string => String(Number(value));
 
+const volumeIcon = (value: string | number): string => {
+  const volume = Number(value);
+  if (volume === 0) return "🔇";
+  if (volume < 0.34) return "🔈";
+  if (volume < 0.67) return "🔉";
+  return "🔊";
+};
+
 const createHeaderAndTask = (
   card: HTMLElement,
   root: HTMLElement,
@@ -96,7 +104,18 @@ const createSettings = (
       options.settings.breakMinutes,
     ),
     volume = createField(grid, options.t("volume"), "range", options.settings.volume);
-  const volumeValue = volume.parentElement.createEl("output", {
+  const volumeSetting = volume.parentElement;
+  volumeSetting.classList.add("rough-pomodoro-volume-setting");
+  const volumeControl = volumeSetting.createDiv({
+    cls: "rough-pomodoro-volume-control",
+  });
+  const icon = volumeControl.createSpan({
+    cls: "rough-pomodoro-volume-icon",
+    text: volumeIcon(volume.value),
+  });
+  icon.setAttribute("aria-hidden", "true");
+  volumeControl.prepend(volume);
+  const volumeValue = volumeSetting.createEl("output", {
     text: volumeText(volume.value),
   });
   volumeValue.classList.add("rough-pomodoro-volume-value");
@@ -105,11 +124,16 @@ const createSettings = (
     [rest, "breakMinutes"],
     [volume, "volume"],
   ] as Array<[HTMLInputElement, keyof PomodoroConfig]>;
+  const updateVolume = (): void => {
+    volumeValue.textContent = volumeText(volume.value);
+    icon.textContent = volumeIcon(volume.value);
+  };
+  volume.oninput = updateVolume;
   for (const [input, key] of settingInputs) {
     input.onchange = () => {
       const value = options.onSettingChange(key, input.value);
       input.value = String(value ?? options.settings[key]);
-      if (key === "volume") volumeValue.textContent = volumeText(input.value);
+      if (key === "volume") updateVolume();
     };
   }
   const preview = settings.createEl("button", { text: options.t("preview") });
