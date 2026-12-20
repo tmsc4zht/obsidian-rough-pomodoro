@@ -44,6 +44,39 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.rough-pomodoro-volume-setting {
+  grid-column: 1 / -1;
+}
+.rough-pomodoro-volume-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: var(--background-primary);
+}
+.rough-pomodoro-volume-icon {
+  flex: none;
+  font-size: 1.1em;
+  line-height: 1;
+}
+.rough-pomodoro-volume-control input[type="range"] {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--interactive-accent);
+}
+.rough-pomodoro-volume-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .rough-pomodoro-hero {
   margin-top: 12px;
   padding: 28px 16px;

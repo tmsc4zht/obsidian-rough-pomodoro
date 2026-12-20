@@ -52,6 +52,13 @@ var createField = (parent, label, type, value) => {
   return input;
 };
 var volumeText = (value) => String(Number(value));
+var volumeIcon = (value) => {
+  const volume = Number(value);
+  if (volume === 0) return "\u{1F507}";
+  if (volume < 0.34) return "\u{1F508}";
+  if (volume < 0.67) return "\u{1F509}";
+  return "\u{1F50A}";
+};
 var createHeaderAndTask = (card, root, options) => {
   const header = card.createDiv({ cls: "rough-pomodoro-header" });
   header.createEl("b", { text: "POMODORO" });
@@ -85,7 +92,18 @@ var createSettings = (card, options) => {
     "number",
     options.settings.breakMinutes
   ), volume = createField(grid, options.t("volume"), "range", options.settings.volume);
-  const volumeValue = volume.parentElement.createEl("output", {
+  const volumeSetting = volume.parentElement;
+  volumeSetting.classList.add("rough-pomodoro-volume-setting");
+  const volumeControl = volumeSetting.createDiv({
+    cls: "rough-pomodoro-volume-control"
+  });
+  const icon = volumeControl.createSpan({
+    cls: "rough-pomodoro-volume-icon",
+    text: volumeIcon(volume.value)
+  });
+  icon.setAttribute("aria-hidden", "true");
+  volumeControl.prepend(volume);
+  const volumeValue = volumeSetting.createEl("output", {
     text: volumeText(volume.value)
   });
   volumeValue.classList.add("rough-pomodoro-volume-value");
@@ -94,11 +112,16 @@ var createSettings = (card, options) => {
     [rest, "breakMinutes"],
     [volume, "volume"]
   ];
+  const updateVolume = () => {
+    volumeValue.textContent = volumeText(volume.value);
+    icon.textContent = volumeIcon(volume.value);
+  };
+  volume.oninput = updateVolume;
   for (const [input, key] of settingInputs) {
     input.onchange = () => {
       const value = options.onSettingChange(key, input.value);
       input.value = String(value ?? options.settings[key]);
-      if (key === "volume") volumeValue.textContent = volumeText(input.value);
+      if (key === "volume") updateVolume();
     };
   }
   const preview = settings.createEl("button", { text: options.t("preview") });

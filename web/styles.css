@@ -274,10 +274,36 @@ input:disabled {
   accent-color: var(--accent);
 }
 
+.volume-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.volume-icon {
+  flex: none;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.volume-control input[type="range"] {
+  min-height: 0;
+  margin: 0;
+}
+
 .volume-setting output,
 .rough-pomodoro-volume-value {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .message {

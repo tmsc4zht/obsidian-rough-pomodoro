@@ -61,6 +61,7 @@ const focusInput = element<HTMLInputElement>("#focus-minutes");
 const breakInput = element<HTMLInputElement>("#break-minutes");
 const volumeInput = element<HTMLInputElement>("#volume");
 const volumeValue = element<HTMLOutputElement>("#volume-value");
+const volumeIcon = element<HTMLElement>("#volume-icon");
 const volumeSetting = element<HTMLLabelElement>("#volume-setting");
 const alarmModeSelect = element<HTMLSelectElement>("#alarm-mode");
 const notificationsInput = element<HTMLInputElement>("#notifications-enabled");
@@ -113,7 +114,10 @@ const clearError = (): void => {
 };
 
 const updateVolumeValue = (): void => {
-  volumeValue.textContent = String(Number(volumeInput.value));
+  const volume = Number(volumeInput.value);
+  volumeValue.textContent = String(volume);
+  volumeIcon.textContent =
+    volume === 0 ? "🔇" : volume < 0.34 ? "🔈" : volume < 0.67 ? "🔉" : "🔊";
 };
 
 const registerServiceWorker = async (): Promise<ServiceWorkerRegistration | null> => {
