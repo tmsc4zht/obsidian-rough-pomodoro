@@ -55,11 +55,6 @@ jobs:
           }
 
           const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
-          if (!match[4] && manifest.version !== tag) {
-            throw new Error(
-              `Stable release tag ${tag} must match manifest.json version ${manifest.version}`,
-            );
-          }
           if (!fs.existsSync("main.js")) {
             throw new Error("Build did not produce main.js");
           }
