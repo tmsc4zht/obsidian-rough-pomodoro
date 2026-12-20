@@ -24,6 +24,17 @@
     "prettier": "^3.10.1",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.73.0",
-    "wrangler": "^4.165.0"
+    "wrangler": "^4.176.0"
+  },
+  "overrides": {
+    "eslint": {
+      "cross-spawn": "7.1.2"
+    },
+    "@microsoft/eslint-plugin-sdl": {
+      "eslint-plugin-n": "18.6.0"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.19"
+    }
   }
 }
